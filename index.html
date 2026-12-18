@@ -75,6 +75,7 @@
     box-shadow: 0 0 0 2px rgba(255,233,163,.6), 0 0 60px -10px rgba(247,201,72,.55), 0 40px 80px -30px rgba(0,0,0,.8); }
   .card svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #cardA { touch-action: none; }
+  #cardA.revealed { touch-action: pan-y; } /* nothing left to scratch: scroll over it like the rest */
   .stage.details #cardA { transform: translateX(-118%) rotateY(28deg) scale(.9); opacity: 0; pointer-events: none; }
   #cardB { transform: translateX(118%) rotateY(-28deg) scale(.9); opacity: 0; pointer-events: none; }
   .stage.details #cardB { transform: none; opacity: 1; pointer-events: auto; }
@@ -158,6 +159,23 @@
   .latest li b { color: var(--gold2); font-size: .78rem; display: block; }
   @keyframes in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
   .latest .empty { text-align: center; color: #cbb9f5; background: none; }
+  .allbtn { margin-top: 10px; }
+  .wall { position: fixed; inset: 0; z-index: 60; display: none; align-items: flex-end; justify-content: center; background: rgba(10, 4, 30, .72); }
+  .wall.open { display: flex; }
+  .wall .sheet { width: min(520px, 100%); max-height: 86vh; display: flex; flex-direction: column; border-radius: 24px 24px 0 0;
+    background: linear-gradient(180deg, #2b1270, #1a0b45); border: 1px solid rgba(255,233,163,.35); border-bottom: 0; box-shadow: 0 -20px 60px rgba(0,0,0,.5);
+    padding: 16px 16px max(16px, env(safe-area-inset-bottom)); animation: sheetup .35s cubic-bezier(.2, .9, .25, 1); }
+  @media (min-width: 640px) { .wall { align-items: center; } .wall .sheet { border-radius: 24px; border-bottom: 1px solid rgba(255,233,163,.35); } }
+  @keyframes sheetup { from { transform: translateY(40px); opacity: 0; } }
+  .wall header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .wall h2 { margin: 0; font: 400 1.5rem/1.2 var(--script); color: var(--gold2); }
+  .wall .x { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: transparent; color: #fff; font-size: 1.1rem; cursor: pointer; }
+  .wall ul { list-style: none; margin: 0; padding: 0 2px 4px; overflow-y: auto; display: grid; gap: 10px; -webkit-overflow-scrolling: touch; }
+  .wall li { padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,233,163,.2); line-height: 1.4; overflow-wrap: anywhere; }
+  .wall li.mine { border-color: var(--gold2); background: rgba(247,201,72,.14); }
+  .wall li b { display: block; color: var(--gold2); font-size: .82rem; }
+  .wall li time { display: block; margin-top: 4px; font-size: .72rem; color: #cbb9f5; }
+  .wall .empty { text-align: center; color: #cbb9f5; background: none; border: 0; padding: 30px 10px; }
   .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(380px, 92vw); margin-top: 18px; }
   .score { margin-top: 16px; font-size: .95rem; color: #eadfff; text-align: center; }
   .score b { color: var(--gold2); }
@@ -178,7 +196,8 @@
   .bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; border: 6px solid transparent; border-top-color: #fff; border-bottom: 0; margin-left: -6px; }
   .kid.talk .bubble, .kid.hint .bubble { transform: translateX(-50%) scale(1); }
   @media (hover: hover) { .kid:hover .bubble { transform: translateX(-50%) scale(1); } }
-  .kid { cursor: pointer; z-index: 7 !important; } /* in front of the cards, so they can always be tapped */
+  /* In front of the cards (same layer, later in the page) but under the buttons (z 6), so a baby never blocks a tap. */
+  .kid { cursor: pointer; z-index: 5 !important; }
   .kid:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 12px; }
   .kid.talk svg { animation: jiggle .18s ease-in-out 6 alternate; }
   @keyframes jiggle { from { transform: rotate(-6deg) scale(1.05); } to { transform: rotate(6deg) scale(1.08); } }
@@ -232,6 +251,57 @@
   .toast { position: fixed; left: 50%; top: 18px; z-index: 70; transform: translate(-50%, -160%); padding: 10px 18px; border-radius: 999px;
     background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.35); transition: transform .45s cubic-bezier(.34, 1.56, .64, 1); white-space: nowrap; }
   .toast.show { transform: translate(-50%, 0); }
+
+  /* ── Touch devices: smooth scrolling ──
+     Blur behind panels, big animated glows, balloon shadows and the shimmering
+     title all repaint on every scroll frame; phones get still versions instead. */
+  @media (pointer: coarse), (max-width: 480px) {
+    .panel, .wish, .gover { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .panel { background: rgba(48, 22, 110, .78); }
+    .aurora { animation: none; filter: blur(48px); }
+    .balloon { filter: none; }
+    h1 { animation: none; background-position: 30% 0; }
+    .sound-hint.show { animation: none; }
+  }
+
+  /* ── Phones: everything a size smaller ── */
+  @media (max-width: 480px) {
+    :root { --cw: min(310px, 84vw); }
+    body { font-size: 15px; padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: 110px; }
+    .eyebrow { font-size: .66rem; letter-spacing: .26em; }
+    h1 { font-size: clamp(1.6rem, 8.2vw, 2.1rem); margin-bottom: 10px; }
+    .panel { width: min(330px, 88vw); padding: 12px; border-radius: 18px; }
+    .panel h2 { font-size: .68rem; margin-bottom: 8px; }
+    .count { gap: 6px; }
+    .unit { padding: 7px 0 5px; border-radius: 12px; }
+    .unit b { font-size: 1.45rem; }
+    .unit small { font-size: .56rem; letter-spacing: .12em; }
+    .lede { font-size: .88rem; margin: 14px 0 10px; }
+    .meter { height: 56px; border-radius: 18px; margin-top: 12px; gap: 8px; }
+    .meter .lbl { font-size: 1.2rem; }
+    .meter .one { font-size: 2.3rem; }
+    .meter .pct { font-size: .64rem; }
+    .tip { font-size: .85rem; }
+    .next { min-height: 46px; font-size: .92rem; padding: 0 18px; }
+    .btn { min-height: 44px; font-size: .9rem; border-radius: 14px; }
+    .duo { width: min(330px, 88vw); gap: 8px; }
+    .wishbox h2 { font-size: 1.25rem; }
+    .wishbox .sub { font-size: .8rem; }
+    .wishbox input, .wishbox textarea { font-size: .95rem; padding: 9px 12px; }
+    .wishbox textarea { height: 64px; }
+    .latest li { font-size: .84rem; }
+    #cardB { padding: 16px 14px; }
+    .where h3 { font-size: 1.35rem; } .where .sub { font-size: .78rem; margin-bottom: 4px; }
+    .row { padding: 6px 2px; gap: 10px; } .ico { flex-basis: 34px; height: 34px; font-size: 1rem; border-radius: 10px; }
+    .row strong { font-size: .92rem; } .row small { font-size: .6rem; }
+    .notice { padding: 7px 10px; } .notice p { font-size: .78rem; } .notice span { font-size: 1.2rem; }
+    .score, footer { font-size: .85rem; } footer .sig { font-size: 1.1rem; }
+    .crawler { width: 82px; } .walker { width: 46px; } .sitter { width: 60px; }
+    .bubble { font-size: .76rem; padding: 5px 10px; }
+    .toast, .sound-hint { font-size: .82rem; }
+    /* No drifting wishes behind the content on phones — they have their own list. */
+    #wishes { display: none; }
+  }
 
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
 </style>
@@ -362,6 +432,7 @@
     <button class="btn send" type="submit" id="wSend">💌 Send my wish</button>
   </form>
   <ul class="latest" id="latest" aria-label="Latest wishes"></ul>
+  <button class="btn ghost allbtn" type="button" id="allBtn">💌 See all wishes</button>
 </section>
 
 <div class="duo">
@@ -390,6 +461,13 @@
       <p id="gText">Move baby Haider left and right, and tap to launch 💩 at the balloons. Gold balloons are worth 3!</p>
       <button class="btn" id="gStart">Start ▶</button>
     </div>
+  </div>
+</div>
+
+<div class="wall" id="wall" role="dialog" aria-modal="true" aria-labelledby="wallTitle">
+  <div class="sheet">
+    <header><h2 id="wallTitle">All wishes for Haider</h2><button class="x" id="wallClose" aria-label="Close">✕</button></header>
+    <ul id="wallList"></ul>
   </div>
 </div>
 
@@ -480,15 +558,19 @@
   })();
 
   // ── Stars ────────────────────────────────────────────────
+  const touch = matchMedia('(pointer: coarse)').matches;
   const sc = $('stars'), sx = sc.getContext('2d');
   let SW, SH, stars = [];
   const sizeStars = () => {
     const d = Math.min(devicePixelRatio || 1, 2); SW = innerWidth; SH = innerHeight;
     sc.width = SW * d; sc.height = SH * d; sx.setTransform(d, 0, 0, d, 0, 0);
-    stars = Array.from({ length: Math.round(SW * SH / 5500) }, () => ({ x: Math.random() * SW, y: Math.random() * SH, r: Math.random() * 1.4 + .2, p: Math.random() * 6, s: .6 + Math.random() * 1.6 }));
+    stars = Array.from({ length: Math.round(SW * SH / (touch ? 9000 : 5500)) }, () => ({ x: Math.random() * SW, y: Math.random() * SH, r: Math.random() * 1.4 + .2, p: Math.random() * 6, s: .6 + Math.random() * 1.6 }));
   };
-  sizeStars(); addEventListener('resize', sizeStars);
+  sizeStars(); addEventListener('resize', () => { if (Math.abs(innerWidth - SW) > 1 || Math.abs(innerHeight - SH) > 120) sizeStars(); });
+  let lastTw = 0;
   (function twinkle(t) {
+    if (touch && t - lastTw < 66) { requestAnimationFrame(twinkle); return; }
+    lastTw = t;
     sx.clearRect(0, 0, SW, SH);
     for (const st of stars) {
       sx.globalAlpha = reduced ? .6 : .25 + .6 * (.5 + .5 * Math.sin(t / 1000 * st.s + st.p));
@@ -502,7 +584,7 @@
   const COLORS = ['#f7c948', '#ff6fa8', '#8b6cff', '#5cd6ff', '#5ff2b0', '#ff9f43'];
   let popped = 0;
   function makeBalloon(delay) {
-    const s = 38 + Math.random() * 30, c = COLORS[Math.floor(Math.random() * COLORS.length)];
+    const s = (38 + Math.random() * 30) * (innerWidth <= 480 ? .72 : 1), c = COLORS[Math.floor(Math.random() * COLORS.length)];
     const b = document.createElement('button'); b.className = 'balloon'; b.type = 'button'; b.setAttribute('aria-label', 'Pop balloon');
     b.style.cssText = `left:${Math.random() * 92}%;animation-duration:${14 + Math.random() * 12}s;animation-delay:${delay}s`;
     b.innerHTML = `<svg width="${s}" height="${s * 2}" viewBox="0 0 40 80" style="animation-duration:${2.6 + Math.random() * 1.6}s"><path d="M20 46 C 17 58, 24 66, 20 80" stroke="rgba(255,233,163,.7)" fill="none"/><ellipse cx="20" cy="22" rx="17" ry="21" fill="${c}"/><ellipse cx="13" cy="13" rx="4" ry="7" fill="#fff" opacity=".5"/><path d="M17 43 h6 l-3 4z" fill="${c}"/></svg>`;
@@ -517,7 +599,7 @@
     });
     $('balloons').append(b);
   }
-  if (!reduced) for (let i = 0; i < 16; i++) makeBalloon(-Math.random() * 24);
+  if (!reduced) for (let i = 0; i < (touch ? 9 : 16); i++) makeBalloon(-Math.random() * 24);
 
   // ── Baby (one drawing: the crawler on the page and the game sprite) ──
   // Facing right. `a` swings the limbs (degrees) for still frames; `anim` uses CSS instead.
@@ -637,11 +719,43 @@
   }, 7000);
 
   // ── Wishes wall (shared through wishes.php) ─────────────
-  const WISH_URL = 'wishes.php';
-  let wishes = [], floatQueue = [], floating = 0, shared = true;
+  // On Vercel the wall lives in /api/wishes; on a PHP host (Laragon) in wishes.php.
+  let WISH_URL = '/api/wishes';
+  const findWishUrl = (async () => {
+    try { const r = await fetch(WISH_URL, { cache: 'no-store' }); if (r.status !== 404) return; } catch {}
+    WISH_URL = 'wishes.php';
+  })();
+  let wishes = [], total = 0, floatQueue = [], floating = 0, shared = true;
   const mine = new Set(JSON.parse(localStorage.getItem('myWishes') || '[]'));
   const keyOf = w => w.at + '|' + w.name + '|' + w.msg;
+  const ago = at => {
+    const s = Math.max(1, Math.floor(Date.now() / 1000 - at));
+    const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+    for (const [unit, n] of [['day', 86400], ['hour', 3600], ['minute', 60]]) if (s >= n) return rtf.format(-Math.floor(s / n), unit);
+    return 'just now';
+  };
+  function renderWall() {
+    const ul = $('wallList'); ul.textContent = '';
+    if (!wishes.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'No wishes yet — be the first! 🎈'; ul.append(li); return; }
+    for (const w of wishes) {
+      const li = document.createElement('li'), b = document.createElement('b'), t = document.createElement('time');
+      if (mine.has(keyOf(w))) li.className = 'mine';
+      b.textContent = '💌 ' + w.name; t.textContent = ago(w.at); t.dateTime = new Date(w.at * 1000).toISOString();
+      li.append(b, document.createTextNode(w.msg), t); ul.append(li);
+    }
+  }
+  let wallFrom = null;
+  const openWall = async () => {
+    wallFrom = document.activeElement; renderWall(); $('wall').classList.add('open'); document.body.style.overflow = 'hidden'; $('wallClose').focus();
+    await loadWishes(); renderWall();
+  };
+  const closeWall = () => { $('wall').classList.remove('open'); document.body.style.overflow = ''; wallFrom?.focus(); };
+  $('allBtn').onclick = openWall; $('wallClose').onclick = closeWall;
+  $('wall').addEventListener('click', e => { if (e.target === $('wall')) closeWall(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && $('wall').classList.contains('open')) closeWall(); });
+
   function renderLatest() {
+    $('allBtn').textContent = total ? `💌 See all ${total} wish${total === 1 ? '' : 'es'}` : '💌 See all wishes';
     const ul = $('latest'); ul.textContent = '';
     if (!wishes.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Be the first to wish Haider a happy birthday! 🎈'; ul.append(li); return; }
     for (const w of wishes.slice(0, 3)) {
@@ -651,7 +765,7 @@
   }
   // One wish drifts across the background at a time per lane, so they never pile up.
   function floatWish(w) {
-    if (reduced) return;
+    if (reduced || innerWidth <= 480) return; // phones get the list instead
     const el = document.createElement('div'), b = document.createElement('b');
     el.className = 'wish' + (mine.has(keyOf(w)) ? ' mine' : '');
     b.textContent = '💌 ' + w.name; el.append(b, document.createTextNode(w.msg));
@@ -666,18 +780,19 @@
     floatWish(floatQueue.pop());
   }, 3500);
   async function loadWishes() {
+    await findWishUrl;
     try {
       const res = await fetch(WISH_URL, { cache: 'no-store' });
       if (!res.ok) throw 0;
       const data = await res.json(); shared = true;
       const known = new Set(wishes.map(keyOf));
       const fresh = data.wishes.filter(w => !known.has(keyOf(w)));
-      wishes = data.wishes;
+      wishes = data.wishes; total = data.total ?? wishes.length;
       // Someone else just posted: show theirs straight away.
       if (known.size) fresh.forEach(floatWish);
     } catch {
       shared = false; // no server (e.g. opened as a file): keep wishes on this device only
-      wishes = JSON.parse(localStorage.getItem('localWishes') || '[]');
+      wishes = JSON.parse(localStorage.getItem('localWishes') || '[]'); total = wishes.length;
     }
     renderLatest();
   }
@@ -702,7 +817,7 @@
         localStorage.setItem('localWishes', JSON.stringify([wish, ...JSON.parse(localStorage.getItem('localWishes') || '[]')].slice(0, 50)));
       }
       mine.add(keyOf(wish)); localStorage.setItem('myWishes', JSON.stringify([...mine])); localStorage.setItem('wishName', name);
-      wishes = [wish, ...wishes]; renderLatest(); floatWish(wish);
+      wishes = [wish, ...wishes]; total++; renderLatest(); floatWish(wish); if ($('wall').classList.contains('open')) renderWall();
       $('wMsg').value = ''; $('wCount').textContent = '0/160';
       status.textContent = shared ? 'Sent! Your wish is floating by 💛' : 'Saved on this device 💛';
       chime(); const r = $('wSend').getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 60);
@@ -716,6 +831,11 @@
   // ── Cards: scratch first, then slide to the details ──────
   const stage = $('stage'), cardA = $('cardA'), cardB = $('cardB');
   let showingDetails = false;
+  // Put the cards in view (under the countdown) when they change, so nobody has to scroll back up.
+  const showStage = () => {
+    const top = stage.getBoundingClientRect().top + scrollY - (innerWidth <= 480 ? 56 : 90);
+    if (Math.abs(scrollY - top) > 24) scrollTo({ top: Math.max(0, top), behavior: reduced ? 'auto' : 'smooth' });
+  };
   function showDetails(on) {
     if (!revealed && on) return;
     showingDetails = on;
@@ -723,6 +843,7 @@
     cardA.setAttribute('aria-hidden', on); cardB.setAttribute('aria-hidden', !on);
     $('nextBtn').classList.toggle('show', !on && revealed);
     $('lede').textContent = on ? 'See you there! 🥳' : (revealed ? 'Leave Haider a birthday wish below 💌' : 'Scratch the gold foil to reveal the surprise ✨');
+    showStage();
     if (on) { note(660, 0, .15, .1, 'sine', 990); setTimeout(() => $('maps').focus({ preventScroll: true }), 700); }
   }
   $('nextBtn').onclick = () => showDetails(true);
@@ -814,7 +935,9 @@
   function reveal() {
     if (revealed) return; revealed = true;
     setMeter(1); $('meter').classList.add('done'); $('pct').textContent = '🎉';
-    foil.classList.add('dissolve');
+    foil.classList.add('dissolve'); cardA.classList.add('revealed');
+    // Show the meter and the venue button once the confetti settles, without dragging over the card.
+    setTimeout(() => { const n = $('nextBtn').getBoundingClientRect(); if (n.bottom > innerHeight - 12) scrollTo({ top: scrollY + n.bottom - innerHeight + 28, behavior: reduced ? 'auto' : 'smooth' }); }, 1100);
     $('tip').innerHTML = 'Haider is <b>1</b>! 🎂 Leave him a birthday wish below 💌';
     $('nextBtn').classList.add('show');
     $('lede').textContent = 'Leave Haider a birthday wish below 💌';
@@ -841,12 +964,13 @@
   $('replay').onclick = () => {
     showDetails(false);
     revealed = false; scratched = false; delete $('tip').dataset.half;
-    foil.classList.remove('dissolve'); $('meter').classList.remove('done'); setMeter(0); $('nextBtn').classList.remove('show');
+    foil.classList.remove('dissolve'); cardA.classList.remove('revealed'); $('meter').classList.remove('done'); setMeter(0); $('nextBtn').classList.remove('show');
     $('tip').textContent = 'Scratch the card to make Haider turn 1!'; $('lede').textContent = 'Scratch the gold foil to reveal the surprise ✨';
     paintFoil();
     scrollTo({ top: stage.getBoundingClientRect().top + scrollY - 90, behavior: reduced ? 'auto' : 'smooth' });
   };
-  addEventListener('resize', () => { if (!revealed) paintFoil(); });
+  let foilW = innerWidth;
+  addEventListener('resize', () => { if (!revealed && !scratched && innerWidth !== foilW) { foilW = innerWidth; paintFoil(); } });
   paintFoil();
   // Repaint once the birthday fonts arrive, unless scratching has begun.
   document.fonts?.ready.then(() => { if (!revealed && !scratched) paintFoil(); });
