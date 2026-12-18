@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04070d">
+<title>Boarding pass – [SON_NAME]'s birthday</title>
+<style>
+  :root { --bg: #04070d; --ink: #e9fbff; --muted: #8fb3bf; --cyan: #3ef2ff; --mint: #6dffb3; --pink: #ff5fd2; --panel: rgba(12, 26, 36, .86); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
+    font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  canvas#bg { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .screen { position: fixed; inset: 0; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .08em; }
+  .top { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; z-index: 5; font-size: .72rem; color: var(--muted); }
+  .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(62,242,255,.35); background: rgba(4,7,13,.6); color: var(--cyan); font-size: 1.1rem; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+
+  /* Lock screen */
+  .lock { text-align: center; transition: opacity .5s, transform .5s; }
+  .lock.gone { opacity: 0; transform: scale(.9); pointer-events: none; }
+  .lock h1 { font-size: clamp(1.3rem, 6vw, 1.8rem); margin: 0 0 6px; font-weight: 700; }
+  .lock p { color: var(--muted); margin: 0 0 34px; }
+  .hold { position: relative; width: 168px; height: 168px; border: 0; border-radius: 50%; background: radial-gradient(circle, rgba(62,242,255,.18), rgba(62,242,255,.03) 70%); color: var(--ink); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .hold svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .hold .ring { fill: none; stroke: var(--cyan); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 502; stroke-dashoffset: 502; }
+  .hold .trackc { fill: none; stroke: rgba(62,242,255,.18); stroke-width: 5; }
+  .hold span { position: relative; font-weight: 700; font-size: .85rem; line-height: 1.3; }
+  .hold::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 1px solid rgba(62,242,255,.25); animation: ping 2.4s ease-out infinite; }
+  @keyframes ping { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+
+  /* Radar */
+  .radar { position: fixed; width: min(78vw, 340px); aspect-ratio: 1; opacity: 0; transform: scale(.85); transition: opacity .4s, transform .4s; pointer-events: none; }
+  .radar.on { opacity: 1; transform: none; }
+  .radar.off { opacity: 0; transform: scale(1.15); }
+  .radar canvas { width: 100%; height: 100%; }
+  .coords { position: fixed; bottom: 18%; width: 100%; text-align: center; font-size: .8rem; color: var(--mint); opacity: 0; transition: opacity .3s; }
+  .coords.on { opacity: 1; }
+
+  /* Boarding pass */
+  .wrap { perspective: 1200px; width: min(380px, 100%); }
+  .pass { position: relative; border-radius: 22px; transform-origin: 50% 0; transform: rotateX(-92deg); opacity: 0; will-change: transform, opacity;
+    background: linear-gradient(160deg, rgba(62,242,255,.16), rgba(255,95,210,.12)), var(--panel); border: 1px solid rgba(62,242,255,.35);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.04) inset, 0 30px 80px -20px rgba(62,242,255,.35); overflow: hidden; }
+  .pass.show { animation: unfold .9s cubic-bezier(.2, .9, .25, 1.15) forwards; }
+  @keyframes unfold { 0% { transform: rotateX(-92deg); opacity: 0; } 30% { opacity: 1; } 100% { transform: rotateX(0); opacity: 1; } }
+  .pass::before { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+    background: linear-gradient(115deg, transparent 30%, rgba(62,242,255,.18) 45%, rgba(255,95,210,.18) 55%, transparent 70%); background-size: 250% 100%; animation: holo 4s linear infinite; }
+  @keyframes holo { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+  .sec { padding: 18px 20px; position: relative; }
+  .hdr { display: flex; justify-content: space-between; font-size: .7rem; color: var(--muted); }
+  .route { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 4px; }
+  .route .city { font-size: 2.1rem; font-weight: 800; letter-spacing: .02em; }
+  .route .plane { flex: 1; text-align: center; color: var(--cyan); }
+  .name { font-size: 1.35rem; font-weight: 800; margin: 2px 0 0; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; margin-top: 14px; }
+  .grid small, .count small { display: block; font-size: .62rem; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; }
+  .grid b { font-size: .95rem; }
+  .tear { border-top: 2px dashed rgba(62,242,255,.35); margin: 0 20px; position: relative; }
+  .tear::before, .tear::after { content: ""; position: absolute; top: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); }
+  .tear::before { left: -32px; } .tear::after { right: -32px; }
+  .count { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; gap: 6px; }
+  .count b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; color: var(--mint); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .btn { min-height: 46px; border-radius: 12px; border: 1px solid rgba(62,242,255,.4); background: rgba(62,242,255,.08); color: var(--ink); font: 600 .88rem inherit; cursor: pointer; text-decoration: none; display: grid; place-items: center; }
+  .btn.primary { grid-column: 1 / -1; background: var(--cyan); color: #04070d; border: 0; }
+
+  /* RSVP drawer */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 10; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; width: min(480px, 100%); z-index: 11; background: #0c1822; border-top: 1px solid rgba(62,242,255,.35);
+    border-radius: 22px 22px 0 0; padding: 18px 20px max(20px, env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .4s cubic-bezier(.2, .9, .25, 1); }
+  .open .sheet-bg { opacity: 1; pointer-events: auto; } .open .sheet { transform: none; }
+  .sheet h2 { margin: 0 0 14px; font-size: 1.1rem; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .seg button { min-height: 46px; border-radius: 12px; border: 1px solid rgba(62,242,255,.35); background: transparent; color: var(--ink); font: 600 .9rem inherit; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--mint); color: #04070d; border-color: var(--mint); }
+  .step { display: flex; align-items: center; justify-content: space-between; margin: 16px 0; }
+  .step .ctl { display: flex; align-items: center; gap: 14px; }
+  .step button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(62,242,255,.4); background: transparent; color: var(--cyan); font-size: 1.3rem; cursor: pointer; }
+  .step output { min-width: 2ch; text-align: center; font-size: 1.3rem; font-weight: 700; }
+  .done { color: var(--mint); text-align: center; min-height: 1.4em; margin: 10px 0 0; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<script>
+  /* ── Edit these ─────────────────────────────────────────────── */
+  const CONFIG = {
+    name: '[SON_NAME]',
+    age: '[AGE]',
+    start: '2027-01-23T16:00',          // [DATE] + [TIME], local time
+    hours: 3,
+    venue: '[VENUE_NAME]',
+    address: '[ADDRESS]',
+    code: 'BDAY',                       // 3–4 letters on the pass
+  };
+</script>
+
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="top mono"><span>INVITE // SECURE CHANNEL</span><button class="icon-btn" id="mute" aria-label="Mute sound" aria-pressed="false">🔊</button></div>
+
+<main class="screen">
+  <div class="lock" id="lock">
+    <p class="mono" style="margin:0 0 6px;color:var(--cyan)">INCOMING TRANSMISSION</p>
+    <h1>You have an invitation</h1>
+    <p>Hold the button to scan it</p>
+    <button class="hold" id="hold" aria-label="Press and hold to scan the invite">
+      <svg viewBox="0 0 168 168" aria-hidden="true"><circle class="trackc" cx="84" cy="84" r="80"/><circle class="ring" id="ring" cx="84" cy="84" r="80"/></svg>
+      <span>PRESS &amp; HOLD<br>TO SCAN INVITE</span>
+    </button>
+  </div>
+
+  <div class="radar" id="radar" aria-hidden="true"><canvas id="radarCv"></canvas></div>
+
+  <div class="wrap" id="wrap" hidden>
+    <article class="pass" id="pass" aria-label="Boarding pass">
+      <div class="sec">
+        <div class="hdr mono"><span>BOARDING PASS</span><span id="flight"></span></div>
+        <div class="route mono"><span class="city">HOME</span><span class="plane" aria-hidden="true">— ✈ —</span><span class="city" id="code"></span></div>
+        <div class="mono" style="font-size:.7rem;color:var(--muted)">PASSENGER: YOU + FAMILY · DESTINATION</div>
+        <p class="name" id="pName"></p>
+        <div class="grid">
+          <div><small>Date</small><b id="pDate"></b></div>
+          <div><small>Boarding</small><b id="pTime"></b></div>
+          <div><small>Gate</small><b>🎂</b></div>
+          <div style="grid-column: 1 / -1"><small>Venue</small><b id="pVenue"></b><div id="pAddr" style="color:var(--muted);font-size:.82rem"></div></div>
+        </div>
+      </div>
+      <div class="tear" aria-hidden="true"></div>
+      <div class="sec">
+        <div class="count mono" aria-live="off" id="count">
+          <div><b id="cd">--</b><small>Days</small></div><div><b id="ch">--</b><small>Hrs</small></div>
+          <div><b id="cm">--</b><small>Min</small></div><div><b id="cs">--</b><small>Sec</small></div>
+        </div>
+        <div class="btns">
+          <button class="btn primary" id="rsvpBtn">RSVP</button>
+          <a class="btn" id="maps" target="_blank" rel="noopener">Open in Maps</a>
+          <button class="btn" id="ics">Add to Calendar</button>
+        </div>
+      </div>
+    </article>
+  </div>
+</main>
+<p class="coords mono" id="coords" aria-live="polite"></p>
+
+<div id="drawer">
+  <div class="sheet-bg" id="sheetBg"></div>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="rsvpTitle" aria-hidden="true" id="sheet">
+    <h2 id="rsvpTitle">Will you board?</h2>
+    <div class="seg" role="group" aria-label="Attendance">
+      <button aria-pressed="false" data-a="yes">Attending</button>
+      <button aria-pressed="false" data-a="maybe">Maybe</button>
+      <button aria-pressed="false" data-a="no">Can't make it</button>
+    </div>
+    <div class="step"><span>Headcount</span><div class="ctl">
+      <button id="minus" aria-label="Fewer people">−</button><output id="n" aria-live="polite">1</output><button id="plus" aria-label="More people">+</button></div></div>
+    <button class="btn primary" id="send" style="width:100%">Send RSVP</button>
+    <p class="done" id="done" role="status"></p>
+  </section>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const start = new Date(CONFIG.start), end = new Date(start.getTime() + CONFIG.hours * 3600e3);
+
+  // ── Background grid ──────────────────────────────────────
+  const bg = $('bg'), g = bg.getContext('2d');
+  let W, H, dpr;
+  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; bg.width = W * dpr; bg.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size(); addEventListener('resize', size);
+  const stars = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.2 + .3, p: Math.random() * 6 }));
+  let t0 = performance.now();
+  function drawBg(t) {
+    const s = (t - t0) / 1000, step = 44, off = reduced ? 0 : (s * 8) % step;
+    g.fillStyle = '#04070d'; g.fillRect(0, 0, W, H);
+    const grd = g.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, Math.max(W, H) * .7);
+    grd.addColorStop(0, 'rgba(20,70,90,.35)'); grd.addColorStop(1, 'rgba(4,7,13,0)'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(62,242,255,.07)'; g.lineWidth = 1; g.beginPath();
+    for (let x = -step + off; x < W; x += step) { g.moveTo(x, 0); g.lineTo(x, H); }
+    for (let y = -step + off * .6; y < H; y += step) { g.moveTo(0, y); g.lineTo(W, y); }
+    g.stroke();
+    for (const st of stars) { g.globalAlpha = .35 + .35 * Math.sin(s * 1.4 + st.p); g.fillStyle = '#bff8ff'; g.beginPath(); g.arc(st.x * W, st.y * H, st.r, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+    requestAnimationFrame(drawBg);
+  }
+  requestAnimationFrame(drawBg);
+
+  // ── Sound (only after a tap) ─────────────────────────────
+  let ac = null, muted = localStorage.getItem('invite:muted') === '1';
+  const muteBtn = $('mute');
+  const showMute = () => { muteBtn.textContent = muted ? '🔇' : '🔊'; muteBtn.setAttribute('aria-pressed', muted); muteBtn.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound'); };
+  showMute();
+  muteBtn.onclick = () => { muted = !muted; localStorage.setItem('invite:muted', muted ? '1' : '0'); showMute(); };
+  function tone(freq, at, dur, type = 'sine', vol = .18) {
+    if (muted) return;
+    ac ??= new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(v).connect(ac.destination); o.start(t); o.stop(t + dur + .05);
+  }
+  const chime = () => { [880, 1175, 1568].forEach((f, i) => tone(f, i * .11, .7)); tone(440, 0, 1.1, 'triangle', .06); };
+  const blip = () => tone(1320, 0, .12, 'square', .05);
+
+  // ── Press & hold ─────────────────────────────────────────
+  const HOLD = reduced ? 400 : 1200, ring = $('ring'), CIRC = 502;
+  let holdStart = 0, raf = 0, done = false;
+  const setRing = p => { ring.style.strokeDashoffset = CIRC * (1 - p); };
+  function tick(now) {
+    const p = Math.min(1, (now - holdStart) / HOLD); setRing(p);
+    if (p >= 1) return unlock();
+    raf = requestAnimationFrame(tick);
+  }
+  const down = e => { if (done) return; e.preventDefault(); holdStart = performance.now(); ac?.resume(); if (!muted) { ac ??= new (window.AudioContext || window.webkitAudioContext)(); } raf = requestAnimationFrame(tick); navigator.vibrate?.(10); };
+  const up = () => { if (done) return; cancelAnimationFrame(raf); ring.style.transition = 'stroke-dashoffset .3s'; setRing(0); setTimeout(() => ring.style.transition = '', 300); };
+  const hold = $('hold');
+  hold.addEventListener('pointerdown', down);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hold.addEventListener(ev, up));
+  hold.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) down(e); });
+  hold.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') up(); });
+  hold.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ── Radar → pass ─────────────────────────────────────────
+  function unlock() {
+    done = true; navigator.vibrate?.([20, 40, 20]); chime();
+    $('lock').classList.add('gone');
+    const radar = $('radar'), cv = $('radarCv'), c = cv.getContext('2d');
+    const S = radar.clientWidth * dpr; cv.width = cv.height = S;
+    radar.classList.add('on');
+    const target = { a: -.7, r: .55 }, began = performance.now(), dur = reduced ? 300 : 2300;
+    let lockedAt = 0, pinged = false;
+    const coords = $('coords');
+    (function frame(now) {
+      const e = (now - began) / dur, R = S / 2, cx = R, cy = R;
+      c.clearRect(0, 0, S, S);
+      c.strokeStyle = 'rgba(62,242,255,.35)'; c.lineWidth = dpr;
+      for (let k = 1; k <= 4; k++) { c.beginPath(); c.arc(cx, cy, R * k / 4.2, 0, 7); c.stroke(); }
+      c.beginPath(); c.moveTo(cx - R, cy); c.lineTo(cx + R, cy); c.moveTo(cx, cy - R); c.lineTo(cx, cy + R); c.stroke();
+      const ang = now / 380;
+      const sweep = c.createConicGradient ? c.createConicGradient(ang, cx, cy) : null;
+      if (sweep) { sweep.addColorStop(0, 'rgba(109,255,179,.45)'); sweep.addColorStop(.12, 'rgba(109,255,179,0)'); sweep.addColorStop(1, 'rgba(109,255,179,0)'); c.fillStyle = sweep; c.beginPath(); c.arc(cx, cy, R * .95, 0, 7); c.fill(); }
+      const tx = cx + Math.cos(target.a) * R * target.r, ty = cy + Math.sin(target.a) * R * target.r;
+      if (e > .45) {
+        if (!pinged) { pinged = true; blip(); }
+        const k = Math.min(1, (e - .45) / .4), box = R * (.5 - .38 * k);
+        c.strokeStyle = '#6dffb3'; c.lineWidth = 2 * dpr; c.strokeRect(tx - box, ty - box, box * 2, box * 2);
+        c.fillStyle = '#6dffb3'; c.beginPath(); c.arc(tx, ty, 5 * dpr * (1 + .3 * Math.sin(now / 90)), 0, 7); c.fill();
+        coords.textContent = k < 1 ? `LOCKING… ${(25.2 + k * .0048).toFixed(4)}°N ${(55.27 + k * .0031).toFixed(4)}°E` : `LOCKED · ${CONFIG.venue.toUpperCase()}`;
+        coords.classList.add('on');
+      }
+      if (e < 1) return requestAnimationFrame(frame);
+      if (!lockedAt) lockedAt = now;
+      if (now - lockedAt < (reduced ? 0 : 350)) return requestAnimationFrame(frame);
+      radar.classList.add('off'); coords.classList.remove('on');
+      setTimeout(showPass, reduced ? 0 : 300);
+    })(began);
+  }
+
+  function showPass() {
+    $('wrap').hidden = false;
+    requestAnimationFrame(() => $('pass').classList.add('show'));
+    $('rsvpBtn').focus({ preventScroll: true });
+  }
+
+  // ── Pass content ─────────────────────────────────────────
+  $('code').textContent = CONFIG.code.toUpperCase();
+  $('flight').textContent = `FLT ${String(CONFIG.age).replace(/\D/g, '') || '00'}-${start.getFullYear()}`;
+  $('pName').textContent = `${CONFIG.name} turns ${CONFIG.age}`;
+  $('pDate').textContent = start.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  $('pTime').textContent = start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  $('pVenue').textContent = CONFIG.venue; $('pAddr').textContent = CONFIG.address;
+  $('maps').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${CONFIG.venue}, ${CONFIG.address}`);
+  const pad = n => String(n).padStart(2, '0');
+  (function count() {
+    let ms = Math.max(0, start - Date.now()), s = Math.floor(ms / 1000);
+    $('cd').textContent = Math.floor(s / 86400); $('ch').textContent = pad(Math.floor(s / 3600) % 24);
+    $('cm').textContent = pad(Math.floor(s / 60) % 60); $('cs').textContent = pad(s % 60);
+    setTimeout(count, 1000 - (Date.now() % 1000));
+  })();
+
+  $('ics').onclick = () => {
+    const f = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const esc = s => String(s).replace(/[\\,;]/g, m => '\\' + m);
+    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//birthday//radar//EN', 'BEGIN:VEVENT', `UID:${Date.now()}@birthday-invite`,
+      `DTSTAMP:${f(new Date())}`, `DTSTART:${f(start)}`, `DTEND:${f(end)}`, `SUMMARY:${esc(`${CONFIG.name}'s ${CONFIG.age}th birthday`)}`,
+      `LOCATION:${esc(`${CONFIG.venue}, ${CONFIG.address}`)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' }));
+    a.download = 'birthday-invite.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  // ── RSVP drawer ──────────────────────────────────────────
+  const drawer = $('drawer'), sheet = $('sheet');
+  let answer = null, people = 1, last = null;
+  const openSheet = () => { last = document.activeElement; drawer.classList.add('open'); sheet.setAttribute('aria-hidden', 'false'); sheet.querySelector('button').focus(); };
+  const closeSheet = () => { drawer.classList.remove('open'); sheet.setAttribute('aria-hidden', 'true'); last?.focus(); };
+  $('rsvpBtn').onclick = openSheet; $('sheetBg').onclick = closeSheet;
+  addEventListener('keydown', e => { if (e.key === 'Escape' && drawer.classList.contains('open')) closeSheet(); });
+  sheet.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { answer = b.dataset.a; sheet.querySelectorAll('[data-a]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  const setN = n => { people = Math.max(1, Math.min(12, n)); $('n').textContent = people; };
+  $('minus').onclick = () => setN(people - 1); $('plus').onclick = () => setN(people + 1);
+  $('send').onclick = () => {
+    if (!answer) { $('done').textContent = 'Pick Attending, Maybe or Can\'t make it'; return; }
+    localStorage.setItem('rsvp:radar', JSON.stringify({ answer, people, at: Date.now() }));
+    $('done').textContent = { yes: `Boarding confirmed for ${people} ✈`, maybe: 'Noted — standby list ✈', no: 'We\'ll miss you!' }[answer];
+    chime(); setTimeout(closeSheet, 1400);
+  };
+})();
+</script>
+</body>
+</html>

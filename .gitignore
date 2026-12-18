@@ -1,0 +1,3 @@
+# Guest wishes are written by wishes.php at runtime. Never commit them.
+wishes.json
+wishes-limits.json

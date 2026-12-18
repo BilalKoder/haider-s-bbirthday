@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>You're invited – [SON_NAME]'s birthday</title>
+<style>
+  :root {
+    --bg: #0b1020; --ink: #f6f7fb; --muted: #b8bfd6; --lime: #c6ff3d; --coral: #ff6b57; --sky: #5cc8ff;
+    --card: #141b33; --line: rgba(255,255,255,.14);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 700px at 80% -10%, #1d2a5c 0%, transparent 60%), var(--bg);
+    color: var(--ink); display: flex; flex-direction: column; align-items: center;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    overflow-x: hidden;
+  }
+  .skip { position: absolute; left: -999px; }
+  h1 { font-size: clamp(1.4rem, 5vw, 2rem); margin: 8px 0 4px; letter-spacing: -.02em; text-align: center; }
+  .sub { color: var(--muted); margin: 0 0 18px; text-align: center; }
+
+  /* Segmented pill */
+  .pill { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); position: relative; }
+  .pill button {
+    position: relative; z-index: 1; min-width: 96px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px;
+    background: transparent; color: var(--muted); font: 600 .9rem/1 inherit; cursor: pointer; transition: color .25s;
+  }
+  .pill button span { color: var(--lime); margin-right: 6px; font-variant-numeric: tabular-nums; }
+  .pill button[aria-selected="true"] { color: #0b1020; }
+  .pill button[aria-selected="true"] span { color: #0b1020; }
+  .pill .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 999px; background: var(--lime); transition: transform .45s var(--spring), width .45s var(--spring); }
+  .pill button:focus-visible, .btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+  /* Stage */
+  .stage { width: min(440px, 100%); margin-top: 20px; overflow: hidden; touch-action: pan-y; }
+  .track { display: flex; transition: transform .6s var(--spring); }
+  .panel { flex: 0 0 100%; padding: 4px; min-height: 470px; display: flex; flex-direction: column; align-items: center; }
+  .panel[aria-hidden="true"] { visibility: hidden; transition: visibility 0s .6s; }
+
+  /* Step 1: crest */
+  .crest { width: min(320px, 82vw); height: auto; }
+  .crest .draw { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: var(--len); stroke-dashoffset: var(--len); }
+  .on .crest .draw { animation: draw 1.4s cubic-bezier(.65, 0, .35, 1) forwards; animation-delay: var(--d, 0s); }
+  .crest .fill { opacity: 0; transform-origin: 160px 170px; transform: scale(.6); }
+  .on .crest .fill { animation: pop .7s var(--spring) forwards; animation-delay: var(--d, 1.2s); }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes pop { to { opacity: 1; transform: scale(1); } }
+  .lead { text-align: center; color: var(--muted); max-width: 32ch; }
+
+  /* Step 2: details */
+  .details { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 10px; }
+  .details li {
+    display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+    opacity: 0; transform: translateY(24px) scale(.96);
+  }
+  .on .details li { animation: rise .7s var(--spring) forwards; animation-delay: calc(var(--i) * 90ms + 150ms); }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  .details .ico { flex: 0 0 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(198,255,61,.14); color: var(--lime); }
+  .details b { display: block; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .details span { font-size: 1.05rem; font-weight: 600; }
+
+  /* Step 3: pass */
+  .scene { perspective: 900px; width: 100%; display: flex; justify-content: center; margin-bottom: 14px; }
+  .pass {
+    width: min(340px, 100%); border-radius: 22px; padding: 20px; position: relative; transform-style: preserve-3d;
+    background: linear-gradient(135deg, #ff6b57 0%, #ff9a3d 45%, #c6ff3d 100%); color: #0b1020;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,.6); transition: transform .15s ease-out; will-change: transform;
+  }
+  .pass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(400px 200px at var(--gx, 50%) var(--gy, 0%), rgba(255,255,255,.45), transparent 60%); }
+  .pass .row { display: flex; justify-content: space-between; gap: 12px; }
+  .pass small { display: block; font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; opacity: .75; }
+  .pass strong { font-size: 1rem; }
+  .pass .big { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; transform: translateZ(40px); margin: 8px 0 14px; }
+  .pass .cut { border-top: 2px dashed rgba(11,16,32,.35); margin: 16px -20px; }
+  .rsvp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; transform: translateZ(25px); }
+  .rsvp button { min-height: 44px; border-radius: 12px; border: 2px solid #0b1020; background: transparent; font: 700 .85rem inherit; color: #0b1020; cursor: pointer; }
+  .rsvp button[aria-pressed="true"] { background: #0b1020; color: var(--lime); }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(340px, 100%); }
+  .btn { min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 600 .92rem inherit; cursor: pointer; padding: 0 12px; }
+  .btn.primary { grid-column: 1 / -1; background: var(--lime); color: #0b1020; border: 0; }
+  .hint { color: var(--muted); font-size: .8rem; margin: 10px 0 0; text-align: center; min-height: 1.2em; }
+
+  .nav { display: flex; gap: 10px; margin-top: 8px; }
+  .toast { position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; transform: translate(-50%, 140%);
+    background: var(--ink); color: #0b1020; padding: 10px 16px; border-radius: 12px; font-weight: 600; transition: transform .4s var(--spring); }
+  .toast.show { transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+    .crest .draw { stroke-dashoffset: 0; } .crest .fill, .details li { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<script>
+  /* ── Edit these ─────────────────────────────────────────────── */
+  const CONFIG = {
+    name: '[SON_NAME]',
+    age: '[AGE]',                       // e.g. 7
+    start: '2027-01-23T16:00',          // [DATE] + [TIME], local time
+    hours: 3,                           // party length, for the calendar file
+    venue: '[VENUE_NAME]',
+    address: '[ADDRESS]',
+    menu: '[MENU] · [NOTES]',
+  };
+</script>
+
+<h1 id="title">You're invited!</h1>
+<p class="sub" id="subtitle"></p>
+
+<div class="pill" role="tablist" aria-label="Invitation steps">
+  <div class="thumb" aria-hidden="true"></div>
+  <button role="tab" id="t0" aria-controls="p0" aria-selected="true"><span>01</span>Signal</button>
+  <button role="tab" id="t1" aria-controls="p1" aria-selected="false" tabindex="-1"><span>02</span>Details</button>
+  <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1"><span>03</span>RSVP</button>
+</div>
+
+<main class="stage" id="stage">
+  <div class="track" id="track">
+    <!-- 01 Signal -->
+    <section class="panel on" role="tabpanel" id="p0" aria-labelledby="t0">
+      <svg class="crest" viewBox="0 0 320 340" role="img" aria-labelledby="crestTitle">
+        <title id="crestTitle"></title>
+        <polygon class="draw" points="160,14 296,92 296,248 160,326 24,248 24,92" stroke="#5cc8ff" stroke-width="6" style="--len:1000"/>
+        <polygon class="draw" points="160,40 272,106 272,234 160,300 48,234 48,106" stroke="#c6ff3d" stroke-width="3" style="--len:820;--d:.25s"/>
+        <circle class="draw" cx="160" cy="170" r="86" stroke="#ff6b57" stroke-width="5" style="--len:560;--d:.45s"/>
+        <path class="draw" d="M70 70 l14 14 M250 70 l-14 14 M70 270 l14 -14 M250 270 l-14 -14" stroke="#c6ff3d" stroke-width="5" style="--len:60;--d:.8s"/>
+        <path class="draw" d="M120 64 l40 -26 l40 26" stroke="#ff6b57" stroke-width="5" style="--len:110;--d:.9s"/>
+        <g class="fill" style="--d:1.3s">
+          <circle cx="160" cy="170" r="70" fill="#ff6b57"/>
+          <text id="crestAge" x="160" y="196" text-anchor="middle" font-size="78" font-weight="800" fill="#0b1020" font-family="system-ui, sans-serif"></text>
+          <rect x="88" y="252" width="144" height="34" rx="17" fill="#c6ff3d"/>
+          <text id="crestName" x="160" y="275" text-anchor="middle" font-size="16" font-weight="800" fill="#0b1020" font-family="system-ui, sans-serif" letter-spacing="1.5"></text>
+        </g>
+      </svg>
+      <p class="lead">Signal received. Swipe or tap <b>Details</b> for the when and where.</p>
+      <div class="nav"><button class="btn" data-go="1">Next: Details →</button></div>
+    </section>
+
+    <!-- 02 Details -->
+    <section class="panel" role="tabpanel" id="p1" aria-labelledby="t1" aria-hidden="true">
+      <ul class="details">
+        <li style="--i:0"><div class="ico" aria-hidden="true">📅</div><div><b>Date</b><span id="dDate"></span></div></li>
+        <li style="--i:1"><div class="ico" aria-hidden="true">⏰</div><div><b>Time</b><span id="dTime"></span></div></li>
+        <li style="--i:2"><div class="ico" aria-hidden="true">📍</div><div><b>Venue</b><span id="dVenue"></span></div></li>
+        <li style="--i:3"><div class="ico" aria-hidden="true">🍕</div><div><b>Menu &amp; notes</b><span id="dMenu"></span></div></li>
+      </ul>
+      <div class="nav"><button class="btn" data-go="0">← Back</button><button class="btn" data-go="2">Next: RSVP →</button></div>
+    </section>
+
+    <!-- 03 RSVP -->
+    <section class="panel" role="tabpanel" id="p2" aria-labelledby="t2" aria-hidden="true">
+      <div class="scene" id="scene">
+        <div class="pass" id="pass">
+          <div class="row"><div><small>Guest pass</small><strong id="pName"></strong></div><div style="text-align:right"><small>Admit</small><strong>1 + family</strong></div></div>
+          <div class="big" id="pAge"></div>
+          <div class="row"><div><small>Date</small><strong id="pDate"></strong></div><div><small>Time</small><strong id="pTime"></strong></div><div style="text-align:right"><small>Venue</small><strong id="pVenue"></strong></div></div>
+          <div class="cut" aria-hidden="true"></div>
+          <div class="rsvp" role="group" aria-label="Will you come?">
+            <button aria-pressed="false" data-rsvp="yes">I'm in</button>
+            <button aria-pressed="false" data-rsvp="maybe">Maybe</button>
+            <button aria-pressed="false" data-rsvp="no">Can't</button>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="ics">Add to calendar (.ics)</button>
+        <button class="btn" id="wa">Share on WhatsApp</button>
+        <button class="btn" id="copy">Copy link</button>
+      </div>
+      <button class="btn" id="tiltBtn" style="margin-top:10px" hidden>Enable tilt</button>
+      <p class="hint" id="hint" aria-live="polite"></p>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const start = new Date(CONFIG.start);
+  const end = new Date(start.getTime() + CONFIG.hours * 3600e3);
+  const dateTxt = start.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const timeTxt = start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+  // Fill the text
+  $('subtitle').textContent = `${CONFIG.name} is turning ${CONFIG.age}`;
+  $('crestTitle').textContent = `${CONFIG.name}'s ${CONFIG.age}th birthday crest`;
+  $('crestAge').textContent = CONFIG.age;
+  $('crestName').textContent = String(CONFIG.name).toUpperCase();
+  $('dDate').textContent = $('pDate').textContent = dateTxt;
+  $('dTime').textContent = $('pTime').textContent = timeTxt;
+  $('dVenue').textContent = `${CONFIG.venue}, ${CONFIG.address}`;
+  $('pVenue').textContent = CONFIG.venue;
+  $('dMenu').textContent = CONFIG.menu;
+  $('pName').textContent = CONFIG.name;
+  $('pAge').textContent = `${CONFIG.name} turns ${CONFIG.age}!`;
+  $('pDate').textContent = start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+
+  // ── Steps ────────────────────────────────────────────────
+  const tabs = [...document.querySelectorAll('[role=tab]')];
+  const panels = [...document.querySelectorAll('.panel')];
+  const thumb = document.querySelector('.thumb');
+  let step = 0;
+  function go(n, focus) {
+    step = Math.max(0, Math.min(2, n));
+    $('track').style.transform = `translateX(${-100 * step}%)`;
+    tabs.forEach((t, i) => { t.setAttribute('aria-selected', i === step); t.tabIndex = i === step ? 0 : -1; });
+    panels.forEach((p, i) => {
+      p.setAttribute('aria-hidden', i !== step);
+      // Replaying the entrance each visit keeps it feeling alive.
+      if (i === step) { p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); }
+    });
+    const b = tabs[step];
+    thumb.style.width = b.offsetWidth + 'px';
+    thumb.style.transform = `translateX(${b.offsetLeft - 4}px)`;
+    if (focus) tabs[step].focus();
+  }
+  tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
+  document.querySelector('.pill').addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') go(step + 1, true);
+    if (e.key === 'ArrowLeft') go(step - 1, true);
+  });
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(+b.dataset.go)));
+  addEventListener('resize', () => go(step));
+  requestAnimationFrame(() => go(0));
+
+  // Swipe
+  let sx = null, sy = 0;
+  const stage = $('stage');
+  stage.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; sx = e.clientX; sy = e.clientY; });
+  stage.addEventListener('pointerup', e => {
+    if (sx === null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(step + (dx < 0 ? 1 : -1));
+  });
+
+  // ── Tilt ─────────────────────────────────────────────────
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pass = $('pass');
+  const tilt = (x, y) => { // x,y in -1..1
+    pass.style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 12}deg)`;
+    pass.style.setProperty('--gx', `${50 + x * 40}%`);
+    pass.style.setProperty('--gy', `${50 + y * 50}%`);
+  };
+  if (!reduced) {
+    $('scene').addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      const r = pass.getBoundingClientRect();
+      tilt(((e.clientX - r.left) / r.width - .5) * 2, ((e.clientY - r.top) / r.height - .5) * 2);
+    });
+    $('scene').addEventListener('pointerleave', () => tilt(0, 0));
+    const listen = () => addEventListener('deviceorientation', e => {
+      if (e.gamma == null) return;
+      tilt(Math.max(-1, Math.min(1, e.gamma / 30)), Math.max(-1, Math.min(1, (e.beta - 40) / 30)));
+    });
+    const touch = matchMedia('(pointer: coarse)').matches;
+    if (touch && typeof DeviceOrientationEvent !== 'undefined') {
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        // iOS asks once, from a tap.
+        $('tiltBtn').hidden = false;
+        $('tiltBtn').addEventListener('click', async () => {
+          try { if (await DeviceOrientationEvent.requestPermission() === 'granted') { listen(); $('tiltBtn').hidden = true; } else hint('Tilt stays off — that\'s fine.'); }
+          catch { hint('Tilt is not available on this device.'); }
+        });
+      } else listen();
+    }
+  }
+
+  // ── RSVP + share ─────────────────────────────────────────
+  const hint = t => { $('hint').textContent = t; };
+  const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); };
+  const saved = localStorage.getItem('rsvp:kinetic');
+  document.querySelectorAll('[data-rsvp]').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.rsvp === saved);
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-rsvp]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      localStorage.setItem('rsvp:kinetic', b.dataset.rsvp);
+      toast({ yes: 'See you there! 🎉', maybe: 'Noted — let us know!', no: 'We\'ll miss you 💛' }[b.dataset.rsvp]);
+    });
+  });
+
+  const ics = () => {
+    const f = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const esc = s => String(s).replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//birthday//invite//EN', 'BEGIN:VEVENT',
+      `UID:${Date.now()}@birthday-invite`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(start)}`, `DTEND:${f(end)}`,
+      `SUMMARY:${esc(CONFIG.name + "'s " + CONFIG.age + 'th birthday')}`, `LOCATION:${esc(CONFIG.venue + ', ' + CONFIG.address)}`,
+      `DESCRIPTION:${esc(CONFIG.menu)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  };
+  $('ics').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([ics()], { type: 'text/calendar' }));
+    a.download = 'birthday-invite.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('Calendar file downloaded');
+  });
+  const shareText = () => `You're invited to ${CONFIG.name}'s ${CONFIG.age}th birthday! ${dateTxt}, ${timeTxt} at ${CONFIG.venue}. ${location.href}`;
+  $('wa').addEventListener('click', () => open('https://wa.me/?text=' + encodeURIComponent(shareText()), '_blank', 'noopener'));
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(location.href); toast('Link copied'); }
+    catch { prompt('Copy this link:', location.href); }
+  });
+})();
+</script>
+</body>
+</html>
