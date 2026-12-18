@@ -1,0 +1,6 @@
+{
+  "redirects": [
+    { "source": "/scratch.html", "destination": "/", "permanent": false },
+    { "source": "/scratch", "destination": "/", "permanent": false }
+  ]
+}
